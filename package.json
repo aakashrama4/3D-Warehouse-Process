@@ -1,0 +1,25 @@
+{
+  "name": "warehouse-operations-platform",
+  "version": "1.0.0",
+  "description": "End-to-end warehouse operations platform with real-time tracking",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "concurrently \"nodemon server/index.js\" \"cd client && npm start\"",
+    "server": "nodemon server/index.js",
+    "client": "cd client && npm start",
+    "build": "cd client && npm run build",
+    "generate-data": "node server/dataGenerator.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.14.0",
+    "cors": "^2.8.5",
+    "uuid": "^9.0.0",
+    "dotenv": "^16.0.3"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1",
+    "concurrently": "^8.2.0"
+  }
+}
