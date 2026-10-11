@@ -1,5 +1,28 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import * as THREE from 'three';
+
+// THREE.SpotLight.target must be a THREE.Object3D. R3F assigns the `target`
+// prop as-is, so passing an array leaves light.target as a plain JS array and
+// every three.js reader of light.target.matrixWorld (WebGLLights uniform setup
+// for spot/directional lights, plus LightShadow.updateMatrices for shadow
+// casters) throws "undefined is not an object (evaluating 'm.elements')",
+// which takes down the whole 3D view. This helper renders a spotlight with a
+// real target object attached to the scene so its matrixWorld is computed.
+function TargetedSpotLight({ target: targetPosition = [0, 0, 0], ...props }) {
+  const [x, y, z] = targetPosition;
+  const targetObject = useMemo(() => {
+    const obj = new THREE.Object3D();
+    obj.position.set(x, y, z);
+    return obj;
+  }, [x, y, z]);
+
+  return (
+    <>
+      <spotLight target={targetObject} {...props} />
+      <primitive object={targetObject} />
+    </>
+  );
+}
 
 function Lights() {
   return (
@@ -222,7 +245,7 @@ function Lights() {
       </group>
 
       {/* Spotlights for Drama - Key Areas */}
-      <spotLight
+      <TargetedSpotLight
         position={[6, 20, 20]}
         target={[6, 0, 20]}
         intensity={1.2}
@@ -237,7 +260,7 @@ function Lights() {
         shadow-camera-far={40}
       />
 
-      <spotLight
+      <TargetedSpotLight
         position={[92, 20, 78]}
         target={[92, 0, 78]}
         intensity={1.2}
@@ -252,7 +275,7 @@ function Lights() {
         shadow-camera-far={40}
       />
 
-      <spotLight
+      <TargetedSpotLight
         position={[60, 30, 50]}
         target={[60, 5, 50]}
         intensity={0.8}
@@ -270,7 +293,7 @@ function Lights() {
       {/* Conveyor Area Lighting */}
       <group>
         {[...Array(10)].map((_, i) => (
-          <spotLight
+          <TargetedSpotLight
             key={`conveyor-spot-${i}`}
             position={[10 + i * 10, 22, 50]}
             target={[10 + i * 10, 26, 50]}

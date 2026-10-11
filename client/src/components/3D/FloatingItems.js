@@ -1,4 +1,4 @@
-import React, { useRef, useMemo, useEffect } from 'react';
+import React, { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -27,19 +27,6 @@ const getLocationPosition = (location) => {
 
 function FloatingItems({ data }) {
   const itemsRef = useRef([]);
-
-  // Initialize matrix on mount to prevent "undefined is not an object" errors
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      itemsRef.current.forEach((mesh) => {
-        if (mesh && mesh.updateMatrix) {
-          mesh.updateMatrix();
-          mesh.matrixWorld = new THREE.Matrix4();
-        }
-      });
-    }, 100);
-    return () => clearTimeout(timer);
-  }, []);
 
   const movingItems = useMemo(() => {
     if (!data?.warehouse) return [];
@@ -137,15 +124,6 @@ function FloatingItems({ data }) {
     movingItems.forEach((item, idx) => {
       const mesh = itemsRef.current[idx];
       if (!mesh) return;
-
-      // Ensure matrix is initialized before accessing
-      if (!mesh.matrix || !mesh.matrix.elements || mesh.matrix.elements.length !== 16) {
-        try {
-          mesh.updateMatrix();
-        } catch (e) {
-          return;
-        }
-      }
 
       if (item.loop) {
         // Conveyor loop

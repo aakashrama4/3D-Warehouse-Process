@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import InboundSection from './InboundSection';
 import WarehouseSection from './WarehouseSection';
 import OutboundSection from './OutboundSection';
@@ -11,7 +11,17 @@ function Dashboard({ data }) {
   const [timeRange, setTimeRange] = useState('1h');
   const [selectedMetric, setSelectedMetric] = useState('throughput');
 
-  const historicalData = useMemo(() => generateHistoricalData(data, timeRange), [data, timeRange]);
+  // Track the latest data in a ref so the historical series is regenerated
+  // only when the time range changes, not on every 2s WebSocket tick.
+  const dataRef = useRef(data);
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
+
+  const historicalData = useMemo(
+    () => generateHistoricalData(dataRef.current, timeRange),
+    [timeRange]
+  );
 
   return (
     <div className="tab-content tab-dashboard">

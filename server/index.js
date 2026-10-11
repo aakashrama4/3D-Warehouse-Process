@@ -202,12 +202,49 @@ app.use((err, req, res, next) => {
 });
 
 // Start server
-const PORT = process.env.PORT || 5000;
-server.listen(PORT, () => {
-  console.log(`🚀 Warehouse Operations Server running on port ${PORT}`);
-  console.log(`📊 WebSocket available at ws://localhost:${PORT}`);
-  console.log(`🔗 API available at http://localhost:${PORT}/api`);
+// A failed listen() leaves its 'listening' callback registered, so a later
+// successful bind can fire stale callbacks that report the wrong port. The port
+// is therefore read from server.address() after the real bind, and duplicate
+// EADDRINUSE responses are collapsed into a single forward step.
+const REQUESTED_PORT = process.env.PORT || 5000;
+const MAX_PORT_ATTEMPTS = 10;
+let currentPort = REQUESTED_PORT;
+let attemptsLeft = MAX_PORT_ATTEMPTS;
+let settled = false;
+
+// ws re-emits the HTTP server's 'error' event on the WebSocketServer instance
+// (see ws/lib/websocket-server.js), so a single handler on `wss` covers
+// EADDRINUSE for both. Registering on both would double-fire.
+wss.on('error', (err) => {
+  if (settled) return;
+  if (err && err.code === 'EADDRINUSE' && attemptsLeft > 0) {
+    console.warn(`⚠️  Port ${currentPort} is already in use (macOS AirPlay Receiver often occupies 5000).`);
+    console.warn(`    Retrying on port ${currentPort + 1}...`);
+    currentPort += 1;
+    attemptsLeft -= 1;
+    server.listen(currentPort);
+  } else {
+    settled = true;
+    console.error(`Failed to start server on port ${currentPort}:`, err.message);
+    process.exit(1);
+  }
 });
+
+server.on('listening', () => {
+  if (settled) return;
+  settled = true;
+  const boundPort = server.address().port;
+
+  console.log(`🚀 Warehouse Operations Server running on port ${boundPort}`);
+  console.log(`📊 WebSocket available at ws://localhost:${boundPort}`);
+  console.log(`🔗 API available at http://localhost:${boundPort}/api`);
+  if (boundPort !== REQUESTED_PORT) {
+    console.warn(`⚠️  Requested port ${REQUESTED_PORT} was busy. Point the client at this port with:`);
+    console.warn(`    REACT_APP_WS_URL=ws://localhost:${boundPort} npm run client`);
+  }
+});
+
+server.listen(REQUESTED_PORT);
 
 // Graceful shutdown
 process.on('SIGTERM', () => {

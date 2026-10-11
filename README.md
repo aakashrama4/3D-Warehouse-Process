@@ -10,7 +10,7 @@ PORT=5001 node server/index.js
 
 # Terminal 2 - Start Frontend (Port 3000)
 cd /Users/aakashramakrishnan/Documents/Python/3D\ Warehouse\ Annimation/client
-BROWSER=none npm start
+REACT_APP_WS_URL=ws://localhost:5001 BROWSER=none npm start
 Then open http://localhost:3000 in your browser.
 
 Or use the single command from root:
@@ -18,7 +18,7 @@ Or use the single command from root:
 cd /Users/aakashramakrishnan/Documents/Python/3D\ Warehouse\ Annimation
 npm run dev
 
-(Note: npm run dev uses port 5000 which conflicts with macOS AirPlay, so the split-terminal approach above with PORT=5001 is recommended.)
+(Note: ports 5000 conflicts with macOS AirPlay, so the commands above use port 5001 for both the server and the client's WebSocket URL. If you run the server on a different port, pass the matching `REACT_APP_WS_URL` to the client.)
 
 ![Platform Version](https://img.shields.io/badge/version-1.0.0-blue)
 ![Node.js](https://img.shields.io/badge/node-%3E%3D14.0-green)
@@ -502,9 +502,15 @@ npm install --legacy-peer-deps
 4. Check WebSocket connection in browser console
 
 ### WebSocket Connection Fails
-1. Ensure server is running on port 5000
-2. Check firewall/proxy settings
-3. Verify WebSocket URL is `ws://localhost:5000` (not http://)
+1. Ensure the server is running and note the port it logged (`ws://localhost:<PORT>`)
+2. The client connects to `ws://localhost:5000` by default. If your server is on a
+   different port, point the client at it:
+   ```bash
+   REACT_APP_WS_URL=ws://localhost:5001 npm run client
+   ```
+3. Verify WebSocket URL is `ws://localhost:<PORT>` (not http://)
+4. The client retries automatically with backoff; use the **Retry** button on the
+   connecting screen to reconnect manually
 
 ---
 

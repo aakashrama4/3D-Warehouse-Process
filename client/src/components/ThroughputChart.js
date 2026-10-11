@@ -6,43 +6,9 @@ import {
 } from 'recharts';
 
 function ThroughputChart({ data, timeRange }) {
-  const chartData = useMemo(() => {
-    // Generate time-series data based on current warehouse state
-    const points = timeRange === '1h' ? 20 : timeRange === '6h' ? 24 : timeRange === '24h' ? 24 : 30;
-    const now = Date.now();
-    const intervals = {
-      '1h': 3 * 60 * 1000,
-      '6h': 15 * 60 * 1000,
-      '24h': 60 * 60 * 1000,
-      '7d': 24 * 60 * 60 * 1000,
-    };
-    const interval = intervals[timeRange] / points;
-
-    const baseInbound = data?.inbound?.length || 5;
-    const baseOutbound = data?.outbound?.length || 3;
-
-    return Array.from({ length: points }, (_, i) => {
-      const time = new Date(now - (points - i) * interval);
-      const hour = time.getHours();
-      const isPeak = (hour >= 8 && hour <= 10) || (hour >= 14 && hour <= 16) || (hour >= 20 && hour <= 22);
-      const peakMultiplier = isPeak ? 1.5 : 1;
-      const randomFactor = 0.8 + Math.random() * 0.4;
-
-      return {
-        time: timeRange === '7d' 
-          ? time.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })
-          : time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        timestamp: time.getTime(),
-        inbound: Math.max(0, Math.round(baseInbound * peakMultiplier * randomFactor + Math.sin(i * 0.5) * 2)),
-        outbound: Math.max(0, Math.round(baseOutbound * peakMultiplier * randomFactor + Math.cos(i * 0.5) * 1.5)),
-        netFlow: Math.round((baseInbound - baseOutbound) * peakMultiplier * randomFactor),
-        cumulative: 0,
-      };
-    }).map((d, i, arr) => ({
-      ...d,
-      cumulative: i === 0 ? d.netFlow : arr[i - 1].cumulative + d.netFlow,
-    }));
-  }, [data, timeRange]);
+  // The parent (Dashboard) generates the time series from the raw warehouse
+  // data; this component renders that series as-is.
+  const chartData = useMemo(() => data ?? [], [data]);
 
   const colorInbound = '#00d4ff';
   const colorOutbound = '#ff6b6b';

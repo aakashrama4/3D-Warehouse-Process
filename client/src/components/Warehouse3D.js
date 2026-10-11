@@ -1,12 +1,16 @@
-import React, { useRef, useEffect, useState } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import React, { useState, useEffect } from 'react';
+import { Canvas } from '@react-three/fiber';
 import { PerspectiveCamera, OrbitControls, Environment } from '@react-three/drei';
-import * as THREE from 'three';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import Warehouse from './3D/Warehouse';
 import InboundTruck from './3D/InboundTruck';
 import OutboundTruck from './3D/OutboundTruck';
 import FloatingItems from './3D/FloatingItems';
 import Lights from './3D/Lights';
+
+// Required once for RectAreaLight to have valid LTC textures in WebGLLights
+// (UniformsLib.LTC_FLOAT_1/2 are undefined until initialized).
+RectAreaLightUniformsLib.init();
 
 function Warehouse3D({ data }) {
   const [cameraPosition, setCameraPosition] = useState([80, 60, 80]);

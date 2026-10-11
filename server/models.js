@@ -1,5 +1,19 @@
 const { v4: uuidv4 } = require('uuid');
 
+// Caps so the simulation cannot grow unbounded; the full dataset is
+// broadcast over WebSocket every 2s, so keeping it small keeps the UI responsive.
+const MAX_INBOUND_SHIPMENTS = 200;
+const MAX_OUTBOUND_SHIPMENTS = 200;
+const MAX_INVENTORY_ITEMS = 2000;
+
+// Evict oldest entries (Maps preserve insertion order) when over capacity
+function capMap(map, max) {
+  while (map.size > max) {
+    const oldestKey = map.keys().next().value;
+    map.delete(oldestKey);
+  }
+}
+
 class WarehouseOperation {
   constructor() {
     this.inboundShipments = new Map();
@@ -30,6 +44,7 @@ class WarehouseOperation {
       createdAt: new Date(),
     };
     this.inboundShipments.set(shipmentId, shipment);
+    capMap(this.inboundShipments, MAX_INBOUND_SHIPMENTS);
     return shipment;
   }
 
@@ -74,6 +89,8 @@ class WarehouseOperation {
       };
       this.warehouseInventory.set(inventoryId, inventoryItem);
     });
+
+    capMap(this.warehouseInventory, MAX_INVENTORY_ITEMS);
 
     return Array.from(this.warehouseInventory.values()).slice(-items.length);
   }
@@ -153,6 +170,7 @@ class WarehouseOperation {
       estimatedDelivery: null,
     };
     this.outboundShipments.set(shipmentId, shipment);
+    capMap(this.outboundShipments, MAX_OUTBOUND_SHIPMENTS);
     return shipment;
   }
 
